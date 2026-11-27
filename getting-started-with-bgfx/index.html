@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta content="IE=edge" http-equiv="X-UA-Compatible"/>
+        <meta content="text/html; charset=UTF-8" http-equiv="content-type"/>
+        <meta content="width=device-width, initial-scale=1" name="viewport"/>
+
+        
+        
+        
+
+        
+
+        
+        
+        
+
+        
+
+        
+        
+        
+
+        <title>Using the bgfx library with C++ on Ubuntu</title>
+        
+        <meta name="title" content="Using the bgfx library with C++ on Ubuntu">
+        
+        <meta name="description" content="Sandeep Nambiar&#39;s personal website">
+        <meta name="generator" content="Zola v0.16.1">
+
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="https://www.sandeepnambiar.com/getting-started-with-bgfx/">
+        <meta property="og:site_name" content="Sandeep Nambiar">
+        <meta property="og:title" content="Using the bgfx library with C++ on Ubuntu">
+        <meta property="og:description" content="Sandeep Nambiar&#39;s personal website">
+        
+
+        
+        
+        <meta property="twitter:card" content="summary_large_image">
+        <meta property="twitter:url" content="https://www.sandeepnambiar.com/getting-started-with-bgfx/">
+        <meta property="twitter:title" content="Using the bgfx library with C++ on Ubuntu">
+        <meta property="twitter:description" content="Sandeep Nambiar&#39;s personal website">
+        
+        
+        
+        <link rel="canonical" href="https://www.sandeepnambiar.com/getting-started-with-bgfx/">
+        
+        <script type="application/ld+json">
+            {
+                "description":"Sandeep Nambiar's personal website",
+                "url":"https://www.sandeepnambiar.com/getting-started-with-bgfx/",
+                "@type":"WebSite",
+                "headline":"Using the bgfx library with C++ on Ubuntu",
+                "name":"Using the bgfx library with C++ on Ubuntu",
+                
+                "@context":"https://schema.org"
+            }
+        </script>
+        
+        
+        
+
+        <link rel="stylesheet" href="https://www.sandeepnambiar.com/style.css"/>
+        
+<script defer src="https://calculating-cat.pikapod.net/script.js" data-website-id="e274bd34-543a-448b-aead-5e91046e37b0"></script>
+
+    </head>
+    <body theme="auto">
+        <div class="w">
+            <header>
+                
+                
+<p><a href="..">..</a>/getting-started-with-bgfx</p>
+<p class="post-meta"><time datetime="2019-05-16">2019-05-16</time></p>
+<h1>Using the bgfx library with C++ on Ubuntu</h1>
+
+            </header>
+            <main class="page-content" aria-label="Content">
+                
+
+
+
+<h2 id="bgfx-what-is-it">Bgfx - what is it?</h2>
+<blockquote>
+<p>Cross-platform, graphics API agnostic, “Bring Your Own Engine/Framework” style rendering library, licensed under permissive BSD-2 clause open source license.</p>
+</blockquote>
+<p><a href="https://bkaradzic.github.io/bgfx/overview.html">bgfx</a> is a rendering library. It acts as an abstraction layer over the platform rendering APIs along with some sauce for added efficiency. It also has bindings to most popular languages including C#, F#, D, Go, Haskell, Python, Rust and Swift. I don't claim to have built anything substantial with bgfx, but I did manage to figure out how to get a square on screen. The documentation and examples are thorough but they do not hold your hand through the process. So let me.</p>
+<blockquote>
+<p>Disclaimer: This tutorial is a result of initial exploration with bgfx and getting a square on screen. I do not claim to have the best makefiles, memory safe code or efficient methods. Those topics are for future tutorials.</p>
+</blockquote>
+<h2 id="prior-knowledge">Prior Knowledge</h2>
+<p>bgfx is quite close to the metal innards of 3d rendering, being just a thin wrapper. So I would highly recommend going through this <a href="https://learnopengl.com/Introduction">OpenGL Tutorial</a> to get comfortable with how modern 3d rendering works. It would really help in making sense of what bgfx is doing at any moment.</p>
+<h2 id="project-setup">Project setup</h2>
+<p>bgfx only handles the rendering, which means we need to use a windowing library (the brave can use the platform code directly, be my guest). I chose SDL. Ensure your system has SDL dev libraries installed along with bgfx dependencies on Ubuntu.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #8FA1B3;">sudo</span><span style="color: #A3BE8C;"> apt-get install libsdl2-2.0 libgl1-mesa-dev x11proto-core-dev libx11-dev</span></span></code></pre>
+<p>Ok, for the sake of this tutorial, lets make a simple C++ project, starting with a Makefile that links up SDL2, GL, X11, DL, pthread and rt libraries.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="make"><span class="giallo-l"><span style="color: #65737E;"># CC specifies which compiler we&#39;re using</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">CC</span><span> = g++</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;"># COMPILER_FLAGS specifies the additional compilation options we&#39;re using</span></span>
+<span class="giallo-l"><span style="color: #65737E;"># -w suppresses all warnings</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">COMPILER_FLAGS</span><span> = -w</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;"># LINKER_FLAGS specifies the libraries we&#39;re linking against</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">LINKER_FLAGS</span><span> = -lSDL2 -lGL -lX11 -ldl -lpthread -lrt</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;"># This is the target that compiles our executable</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">all</span><span> : main.cpp</span></span>
+<span class="giallo-l"><span>    $(</span><span style="color: #BF616A;">CC</span><span>) main.cpp -o  main $(</span><span style="color: #BF616A;">COMPILER_FLAGS</span><span>) $(</span><span style="color: #BF616A;">LINKER_FLAGS</span><span>)</span></span></code></pre>
+<p>And lets add a simple <code>main.cpp</code> file as well.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="cpp"><span class="giallo-l"><span style="color: #B48EAD;">int</span><span style="color: #8FA1B3;"> main</span><span> (</span><span style="color: #B48EAD;"> int</span><span style="color: #BF616A;"> argc</span><span>,</span><span style="color: #B48EAD;"> char*</span><span style="color: #BF616A;"> args</span><span>[] ) {</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  return</span><span style="color: #D08770;"> 0</span><span>;</span></span>
+<span class="giallo-l"><span>}</span></span></code></pre>
+<p>You should try and run make and then run the program to see if everything is setup correctly.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #8FA1B3;">make</span><span style="color: #A3BE8C;"> all</span><span> &amp;&amp;</span><span style="color: #8FA1B3;"> ./main</span></span></code></pre><h2 id="getting-a-window-on-screen">Getting a window on screen</h2>
+<p>As mentioned earlier, we would be using SDL to create a window and poll for events. The code for that is fairly straight forward. If you need to understand more about setting up SDL, I recommend going through <a href="http://lazyfoo.net/tutorials/SDL/index.php">LazyFoo's SDL tutorial series</a>.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="cpp"><span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">stdio.h</span><span>&gt;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">SDL2/SDL.h</span><span>&gt;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">SDL2/SDL_syswm.h</span><span>&gt;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #BF616A;">SDL_Window</span><span>*</span><span style="color: #BF616A;"> window</span><span> =</span><span style="color: #D08770;"> NULL</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">const int</span><span style="color: #BF616A;"> WIDTH</span><span> =</span><span style="color: #D08770;"> 640</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">const int</span><span style="color: #BF616A;"> HEIGHT</span><span> =</span><span style="color: #D08770;"> 480</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">int</span><span style="color: #8FA1B3;"> main</span><span> (</span><span style="color: #B48EAD;">int</span><span style="color: #BF616A;"> argc</span><span>,</span><span style="color: #B48EAD;"> char*</span><span style="color: #BF616A;"> args</span><span>[]) {</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Initialize SDL systems</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  if</span><span>(</span><span style="color: #8FA1B3;">SDL_Init</span><span>(</span><span style="color: #BF616A;"> SDL_INIT_VIDEO</span><span> ) &lt;</span><span style="color: #D08770;"> 0</span><span>) {</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">    printf</span><span>(&quot;</span><span style="color: #A3BE8C;">SDL could not initialize! SDL_Error: </span><span style="color: #D08770;">%s</span><span style="color: #96B5B4;">\n</span><span>&quot;,</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">           SDL_GetError</span><span>());</span></span>
+<span class="giallo-l"><span>  }</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  else</span><span> {</span></span>
+<span class="giallo-l"><span style="color: #65737E;">    //Create a window</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">     window</span><span> =</span><span style="color: #8FA1B3;"> SDL_CreateWindow</span><span>(&quot;</span><span style="color: #A3BE8C;">BGFX Tutorial</span><span>&quot;,</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">                                SDL_WINDOWPOS_UNDEFINED</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">                                SDL_WINDOWPOS_UNDEFINED</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">                                WIDTH</span><span>,</span><span style="color: #BF616A;"> HEIGHT</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">                                SDL_WINDOW_SHOWN</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    if</span><span>(</span><span style="color: #BF616A;">window</span><span> ==</span><span style="color: #D08770;"> NULL</span><span>) {</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">      printf</span><span>(&quot;</span><span style="color: #A3BE8C;">Window could not be created! SDL_Error: </span><span style="color: #D08770;">%s</span><span style="color: #96B5B4;">\n</span><span>&quot;,</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">             SDL_GetError</span><span>());</span></span>
+<span class="giallo-l"><span>    }</span></span>
+<span class="giallo-l"><span>  }</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Poll for events and wait till user closes window</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  bool</span><span style="color: #BF616A;"> quit</span><span> =</span><span style="color: #D08770;"> false</span><span>;</span></span>
+<span class="giallo-l"><span>  SDL_Event</span><span style="color: #BF616A;"> currentEvent</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  while</span><span>(!</span><span style="color: #BF616A;">quit</span><span>) {</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    while</span><span>(</span><span style="color: #8FA1B3;">SDL_PollEvent</span><span>(&amp;</span><span style="color: #BF616A;">currentEvent</span><span>) !=</span><span style="color: #D08770;"> 0</span><span>) {</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">      if</span><span>(</span><span style="color: #BF616A;">currentEvent</span><span>.</span><span style="color: #BF616A;">type</span><span> ==</span><span style="color: #BF616A;"> SDL_QUIT</span><span>) {</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">        quit</span><span> =</span><span style="color: #D08770;"> true</span><span>;</span></span>
+<span class="giallo-l"><span>      }</span></span>
+<span class="giallo-l"><span>    }</span></span>
+<span class="giallo-l"><span>  }</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Free up window</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">  SDL_DestroyWindow</span><span>(</span><span style="color: #BF616A;">window</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Shutdown SDL</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">  SDL_Quit</span><span>();</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  return</span><span style="color: #D08770;"> 0</span><span>;</span></span>
+<span class="giallo-l"><span>}</span></span></code></pre>
+<p>Compiling and running the program at this point should get you something like the following image.</p>
+<p><img src="/images/bgfx_tutorial.png" alt="SDL Window" /></p>
+<h2 id="getting-and-building-bgfx">Getting and building BGFX</h2>
+<p>First clone the bgfx repository and its dependencies bx and bimg libraries into the project.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #8FA1B3;">git</span><span style="color: #A3BE8C;"> clone git://github.com/bkaradzic/bx.git</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">git</span><span style="color: #A3BE8C;"> clone git://github.com/bkaradzic/bimg.git</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">git</span><span style="color: #A3BE8C;"> clone git://github.com/bkaradzic/bgfx.git</span></span></code></pre>
+<p>Then lets build bgfx.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #96B5B4;">cd</span><span style="color: #A3BE8C;"> bgfx</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">make</span><span style="color: #A3BE8C;"> linux-release64</span></span></code></pre>
+<p>If you following along on anything other than an Ubuntu system, you can find instructions to build bgfx <a href="https://bkaradzic.github.io/bgfx/build.html">here</a>.</p>
+<p>At the end of this process, you'll have a bunch of library files and executables sitting in the <code>bgfx/.build/linux64_gcc/bin</code> folder. Let us link them in the makefile.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="make"><span class="giallo-l"><span style="color: #BF616A;">BGFX_HEADERS</span><span> =  -Ibgfx/include -Ibx/include -Ibimg/include</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;"># Update linker flags to include the shared library that you just built</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">LINKER_FLAGS</span><span> = bgfx/.build/linux64_gcc/bin/libbgfx-shared-libRelease.so -lSDL2 -lGL -lX11 -ldl -lpthread -lrt</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">#This is the target that compiles our executable</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">all</span><span> : main.cpp</span></span>
+<span class="giallo-l"><span>    $(</span><span style="color: #BF616A;">CC</span><span>) main.cpp -o  main $(</span><span style="color: #BF616A;">COMPILER_FLAGS</span><span>) $(</span><span style="color: #BF616A;">LINKER_FLAGS</span><span>) $(</span><span style="color: #BF616A;">BGFX_HEADERS</span><span>)</span></span></code></pre>
+<p>I've linked the shared version to make compile faster, but you can also link the static library <code>libbgfxRelease.a</code> if you want.</p>
+<h2 id="initializing-bgfx">Initializing BGFX</h2>
+<p>Now that the window is ready and bgfx is linked, lets initialize bgfx in our code.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="cpp"><span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">bgfx/bgfx.h</span><span>&gt;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">bgfx/platform.h</span><span>&gt;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">SDL2/SDL_syswm.h</span><span>&gt;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">// Other includes and after opening the window</span></span>
+<span class="giallo-l"><span>...</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Collect information about the window from SDL</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">  SDL_SysWMinfo wmi</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">  SDL_VERSION</span><span>(&amp;</span><span style="color: #BF616A;">wmi</span><span>.</span><span style="color: #BF616A;">version</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  if</span><span> (!</span><span style="color: #8FA1B3;">SDL_GetWindowWMInfo</span><span>(</span><span style="color: #BF616A;">window</span><span>, &amp;</span><span style="color: #BF616A;">wmi</span><span>)) {</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    return</span><span style="color: #D08770;"> 1</span><span>;</span></span>
+<span class="giallo-l"><span>  }</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #BF616A;">PlatformData pd</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #65737E;">  // and give the pointer to the window to pd</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">  pd</span><span>.</span><span style="color: #BF616A;">ndt</span><span> =</span><span style="color: #BF616A;"> wmi</span><span>.</span><span style="color: #BF616A;">info</span><span>.</span><span style="color: #BF616A;">x11</span><span>.</span><span style="color: #BF616A;">display</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">  pd</span><span>.</span><span style="color: #BF616A;">nwh</span><span> = (</span><span style="color: #B48EAD;">void</span><span>*)(</span><span style="color: #B48EAD;">uintptr_t</span><span>)</span><span style="color: #BF616A;">wmi</span><span>.</span><span style="color: #BF616A;">info</span><span>.</span><span style="color: #BF616A;">x11</span><span>.</span><span style="color: #BF616A;">window</span><span>;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Tell bgfx about the platform and window</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">setPlatformData</span><span>(</span><span style="color: #BF616A;">pd</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Render an empty frame</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">renderFrame</span><span>();</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Initialize bgfx</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">init</span><span>();</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Reset window</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">reset</span><span>(</span><span style="color: #BF616A;">WIDTH</span><span>,</span><span style="color: #BF616A;"> HEIGHT</span><span>,</span><span style="color: #BF616A;"> BGFX_RESET_VSYNC</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Enable debug text.</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">setDebug</span><span>(</span><span style="color: #BF616A;">BGFX_DEBUG_TEXT</span><span style="color: #65737E;"> /*| BGFX_DEBUG_STATS*/</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Set view rectangle for 0th view</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">setViewRect</span><span>(</span><span style="color: #D08770;">0</span><span>,</span><span style="color: #D08770;"> 0</span><span>,</span><span style="color: #D08770;"> 0</span><span>,</span><span style="color: #B48EAD;"> uint16_t</span><span>(</span><span style="color: #BF616A;">WIDTH</span><span>),</span><span style="color: #B48EAD;"> uint16_t</span><span>(</span><span style="color: #BF616A;">HEIGHT</span><span>));</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Clear the view rect</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">setViewClear</span><span>(</span><span style="color: #D08770;">0</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">                     BGFX_CLEAR_COLOR</span><span> |</span><span style="color: #BF616A;"> BGFX_CLEAR_DEPTH</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #D08770;">                     0x443355FF</span><span>,</span><span style="color: #D08770;"> 1.0f</span><span>,</span><span style="color: #D08770;"> 0</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Set empty primitive on screen</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">touch</span><span>(</span><span style="color: #D08770;">0</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  /*</span></span>
+<span class="giallo-l"><span style="color: #65737E;">  Put this inside the event loop of SDL, to render bgfx output</span></span>
+<span class="giallo-l"><span style="color: #65737E;">  */</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">frame</span><span>();</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  /*</span></span>
+<span class="giallo-l"><span style="color: #65737E;">  And put this just before SDL_Quit()</span></span>
+<span class="giallo-l"><span style="color: #65737E;">  */</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">shutdown</span><span>();</span></span>
+<span class="giallo-l"><span>...</span></span>
+<span class="giallo-l"></span></code></pre>
+<p>You should see a pleasant purple being rendered in the window now.</p>
+<p><img src="/images/bgfx_tutorial2.png" alt="BGFX Render" /></p>
+<h2 id="vertices-and-indices">Vertices and Indices</h2>
+<p>If you went through the OpenGL tutorial linked above, you would know that getting a triangle on screen isn't as simple anymore. We need to define a few things before we can see any action on screen. These include:</p>
+<ol>
+<li>The <strong>vertex buffer</strong>: a list of 3d vertices that define what your 3d shape looks like in normalized space.</li>
+<li>The <strong>index buffer</strong>: a list of vertex indices that define which of the vertices in the vertex buffer form a triangle.</li>
+<li>A <strong>vertex and a fragment shader</strong> which compute how each of the vertices are renderered and colored on the screen.</li>
+<li>A <strong>vertex attribute declaration</strong> which translate what your vertex buffer means for the shaders.</li>
+</ol>
+<p>We know each of the vertices of the square would have a 3 points that denote where the vertex is in space, and lets also have a 4th variable that represents the color of the vertex. We hold these values in a struct and use <code>bgfx::VertexDecl</code> to define the vertex attribute declaration.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="cpp"><span class="giallo-l"><span style="color: #B48EAD;">struct</span><span> PosColorVertex {</span></span>
+<span class="giallo-l"><span style="color: #65737E;">    // 3d space position</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    float</span><span style="color: #BF616A;"> m_x</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    float</span><span style="color: #BF616A;"> m_y</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    float</span><span style="color: #BF616A;"> m_z</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #65737E;">    // Color value</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    uint32_t</span><span style="color: #BF616A;"> m_abgr</span><span>;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    static void</span><span style="color: #8FA1B3;"> init</span><span>() {</span></span>
+<span class="giallo-l"><span style="color: #65737E;">        // start the attribute declaration</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">        ms_decl</span></span>
+<span class="giallo-l"><span>            .</span><span style="color: #8FA1B3;">begin</span><span>()</span></span>
+<span class="giallo-l"><span style="color: #65737E;">            // Has three float values that denote position</span></span>
+<span class="giallo-l"><span>            .</span><span style="color: #8FA1B3;">add</span><span>(bgfx::Attrib::</span><span style="color: #BF616A;">Position</span><span>,</span><span style="color: #D08770;"> 3</span><span>, bgfx::AttribType::</span><span style="color: #BF616A;">Float</span><span>)</span></span>
+<span class="giallo-l"><span style="color: #65737E;">            // and a uint8 color value that denotes color</span></span>
+<span class="giallo-l"><span>            .</span><span style="color: #8FA1B3;">add</span><span>(bgfx::Attrib::</span><span style="color: #BF616A;">Color0</span><span>,</span><span style="color: #D08770;">   4</span><span>, bgfx::AttribType::</span><span style="color: #BF616A;">Uint8</span><span>,</span><span style="color: #D08770;"> true</span><span>)</span></span>
+<span class="giallo-l"><span>            .</span><span style="color: #8FA1B3;">end</span><span>();</span></span>
+<span class="giallo-l"><span>    };</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    static</span><span> bgfx::VertexDecl</span><span style="color: #BF616A;"> ms_decl</span><span>;</span></span>
+<span class="giallo-l"><span>};</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #BF616A;">VertexDecl</span><span> PosColorVertex::</span><span style="color: #BF616A;">ms_decl</span><span>;</span></span></code></pre>
+<p>Lets define the vertices that form our square.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="cpp"><span class="giallo-l"><span style="color: #B48EAD;">static</span><span> PosColorVertex</span><span style="color: #BF616A;"> s_cubeVertices</span><span>[] =</span></span>
+<span class="giallo-l"><span>{</span></span>
+<span class="giallo-l"><span>    {</span><span style="color: #D08770;">  0.5f</span><span>,</span><span style="color: #D08770;">  0.5f</span><span>,</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;"> 0xff0000ff</span><span> },</span></span>
+<span class="giallo-l"><span>    {</span><span style="color: #D08770;">  0.5f</span><span>, -</span><span style="color: #D08770;">0.5f</span><span>,</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;"> 0xff0000ff</span><span> },</span></span>
+<span class="giallo-l"><span>    { -</span><span style="color: #D08770;">0.5f</span><span>, -</span><span style="color: #D08770;">0.5f</span><span>,</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;"> 0xff00ff00</span><span> },</span></span>
+<span class="giallo-l"><span>    { -</span><span style="color: #D08770;">0.5f</span><span>,</span><span style="color: #D08770;">  0.5f</span><span>,</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;"> 0xff00ff00</span><span> }</span></span>
+<span class="giallo-l"><span>};</span></span></code></pre>
+<p>And the indexes of the vertices that form two triangles to make a square.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="cpp"><span class="giallo-l"><span style="color: #B48EAD;">static const uint16_t</span><span style="color: #BF616A;"> s_cubeTriList</span><span>[] =</span></span>
+<span class="giallo-l"><span>{</span></span>
+<span class="giallo-l"><span style="color: #D08770;">    0</span><span>,</span><span style="color: #D08770;">1</span><span>,</span><span style="color: #D08770;">3</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #D08770;">    1</span><span>,</span><span style="color: #D08770;">2</span><span>,</span><span style="color: #D08770;">3</span></span>
+<span class="giallo-l"><span>};</span></span></code></pre>
+<p>We also need a <code>bgfx::VertexBufferHandle</code> variable to hold the actual vertex buffer and a <code>bgfx::IndexBufferHandle</code> variable to hold the index buffer.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="cpp"><span class="giallo-l"><span>bgfx::</span><span style="color: #BF616A;">VertexBufferHandle m_vbh</span><span>;</span></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #BF616A;">IndexBufferHandle m_ibh</span><span>;</span></span></code></pre>
+<p>Now we need to initialize the vertex buffer handle and the index buffer handle with the vertices and triangle we have defined above. Put this after <code>bgfx::init()</code>.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="cpp"><span class="giallo-l"><span>PosColorVertex::</span><span style="color: #8FA1B3;">init</span><span>();</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">m_vbh</span><span> = bgfx::</span><span style="color: #8FA1B3;">createVertexBuffer</span><span>(</span></span>
+<span class="giallo-l"><span style="color: #65737E;">            // Static data can be passed with bgfx::makeRef</span></span>
+<span class="giallo-l"><span>            bgfx::</span><span style="color: #8FA1B3;">makeRef</span><span>(</span><span style="color: #BF616A;">s_cubeVertices</span><span>, sizeof(</span><span style="color: #BF616A;">s_cubeVertices</span><span>)),</span></span>
+<span class="giallo-l"><span>            PosColorVertex::</span><span style="color: #BF616A;">ms_decl</span></span>
+<span class="giallo-l"><span>        );</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #BF616A;">m_ibh</span><span> = bgfx::</span><span style="color: #8FA1B3;">createIndexBuffer</span><span>(</span></span>
+<span class="giallo-l"><span style="color: #65737E;">            // Static data can be passed with bgfx::makeRef</span></span>
+<span class="giallo-l"><span>            bgfx::</span><span style="color: #8FA1B3;">makeRef</span><span>(</span><span style="color: #BF616A;">s_cubeTriList</span><span>, sizeof(</span><span style="color: #BF616A;">s_cubeTriList</span><span>))</span></span>
+<span class="giallo-l"><span>        );</span></span></code></pre><h2 id="shaders">Shaders</h2>
+<p>bgfx has a shader language very close to glsl with a few caveats. You can read about it on this <a href="https://bkaradzic.github.io/bgfx/tools.html#shader-compiler-shaderc">page</a>. We need a vertex shader and a fragment shader to render our square on the screen. Lets start with the vertex shader in a new file and name it <code>v_simple.sc</code>.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="glsl"><span class="giallo-l"><span>$input a_position, a_color0</span></span>
+<span class="giallo-l"><span>$output v_color0</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">bgfx_shader.sh</span><span>&gt;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">void</span><span style="color: #8FA1B3;"> main</span><span>()</span></span>
+<span class="giallo-l"><span>{</span></span>
+<span class="giallo-l"><span>    gl_Position =</span><span style="color: #8FA1B3;"> mul</span><span>(u_modelViewProj,</span><span style="color: #8FA1B3;"> vec4</span><span>(a_position,</span><span style="color: #D08770;"> 1.0</span><span>) );</span></span>
+<span class="giallo-l"><span>    v_color0 = a_color0;</span></span>
+<span class="giallo-l"><span>}</span></span></code></pre>
+<p><code>bgfx_shader.sh</code> has many useful macros that we can use in our shaders. We use the <code>u_modelViewProj</code> variable from the file to get a projection of our position into the screen and we pass on the color as it is.</p>
+<p>Let's create a fragment shader and name it <code>f_simple.sc</code>.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="glsl"><span class="giallo-l"><span>$input v_color0</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">void</span><span style="color: #8FA1B3;"> main</span><span>()</span></span>
+<span class="giallo-l"><span>{</span></span>
+<span class="giallo-l"><span>    gl_FragColor = v_color0;</span></span>
+<span class="giallo-l"><span>}</span></span></code></pre>
+<p>The fragment shader just returns the color as it is.</p>
+<p>bgfx requires another file apart from just the vertex and fragment shaders called <code>varying.def.sc</code> which defines the input and output variables being used in these shaders. Lets create that as well.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="glsl"><span class="giallo-l"><span style="color: #65737E;">// outputs</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">vec4</span><span> v_color0 : COLOR0;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">// inputs</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">vec3</span><span> a_position : POSITION;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">vec4</span><span> a_color0 : COLOR0;</span></span></code></pre>
+<p>Now we need to compile these shaders before we can use them with bgfx. The tool for that was built along with the bgfx library. You can find the tool <code>shadercRelease</code> in <code>bgfx/.build/linux64_gcc/bin</code>.</p>
+<p>Lets run the <code>shaderc</code> tool to create our compiled shader files.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="shellscript"><span class="giallo-l"><span style="color: #8FA1B3;">./bgfx/.build/linux64_gcc/bin/shadercRelease</span><span style="color: #96B5B4;"> \</span></span>
+<span class="giallo-l"><span style="color: #D08770;">    -f</span><span style="color: #A3BE8C;"> v_simple.sc</span><span style="color: #96B5B4;"> \</span></span>
+<span class="giallo-l"><span style="color: #D08770;">    -o</span><span style="color: #A3BE8C;"> v_simple.bin</span><span style="color: #96B5B4;"> \</span></span>
+<span class="giallo-l"><span style="color: #D08770;">    --platform</span><span style="color: #A3BE8C;"> linux</span><span style="color: #96B5B4;"> \</span></span>
+<span class="giallo-l"><span style="color: #D08770;">    --type</span><span style="color: #A3BE8C;"> vertex</span><span style="color: #96B5B4;"> \</span></span>
+<span class="giallo-l"><span style="color: #D08770;">    --verbose</span><span style="color: #96B5B4;"> \</span></span>
+<span class="giallo-l"><span style="color: #D08770;">    -i</span><span style="color: #A3BE8C;"> bgfx/src</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">./bgfx/.build/linux64_gcc/bin/shadercRelease</span><span style="color: #96B5B4;"> \</span></span>
+<span class="giallo-l"><span style="color: #D08770;">    -f</span><span style="color: #A3BE8C;"> f_simple.sc</span><span style="color: #96B5B4;"> \</span></span>
+<span class="giallo-l"><span style="color: #D08770;">    -o</span><span style="color: #A3BE8C;"> f_simple.bin</span><span style="color: #96B5B4;"> \</span></span>
+<span class="giallo-l"><span style="color: #D08770;">    --platform</span><span style="color: #A3BE8C;"> linux</span><span style="color: #96B5B4;"> \</span></span>
+<span class="giallo-l"><span style="color: #D08770;">    --type</span><span style="color: #A3BE8C;"> fragment</span><span style="color: #96B5B4;"> \</span></span>
+<span class="giallo-l"><span style="color: #D08770;">    --verbose</span><span style="color: #96B5B4;"> \</span></span>
+<span class="giallo-l"><span style="color: #D08770;">    -i</span><span style="color: #A3BE8C;"> bgfx/src</span></span></code></pre>
+<p>We can add these lines to our make file as well so that the shaders are recompiled when we build.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="make"><span class="giallo-l"><span style="color: #65737E;">#This is the target that compiles our executable</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">all</span><span> : main.cpp</span></span>
+<span class="giallo-l"><span>    ./bgfx/.build/linux64_gcc/bin/shadercRelease \</span></span>
+<span class="giallo-l"><span>    -f v_simple.sc \</span></span>
+<span class="giallo-l"><span>    -o v_simple.bin \</span></span>
+<span class="giallo-l"><span>    --platform linux \</span></span>
+<span class="giallo-l"><span>    --type vertex \</span></span>
+<span class="giallo-l"><span>    --verbose \</span></span>
+<span class="giallo-l"><span>    -i bgfx/src</span></span>
+<span class="giallo-l"><span>    ./bgfx/.build/linux64_gcc/bin/shadercRelease \</span></span>
+<span class="giallo-l"><span>    -f f_simple.sc \</span></span>
+<span class="giallo-l"><span>    -o f_simple.bin \</span></span>
+<span class="giallo-l"><span>    --platform linux \</span></span>
+<span class="giallo-l"><span>    --type fragment \</span></span>
+<span class="giallo-l"><span>    --verbose \</span></span>
+<span class="giallo-l"><span>    -i bgfx/src</span></span>
+<span class="giallo-l"><span>    $(</span><span style="color: #BF616A;">CC</span><span>) main.cpp -o  main $(</span><span style="color: #BF616A;">COMPILER_FLAGS</span><span>) $(</span><span style="color: #BF616A;">LINKER_FLAGS</span><span>) $(</span><span style="color: #BF616A;">BGFX_HEADERS</span><span>)</span></span></code></pre>
+<p>Next up we want to load our shaders into memory and into <code>bgfx::ProgramHandle</code> so that we can use them to render our square.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="cpp"><span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">fstream</span><span>&gt;</span></span>
+<span class="giallo-l"><span>bgfx::ShaderHandle</span><span style="color: #8FA1B3;"> loadShader</span><span>(</span><span style="color: #B48EAD;">const char*</span><span style="color: #BF616A;"> _name</span><span>) {</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    char*</span><span style="color: #BF616A;"> data</span><span> = new</span><span style="color: #B48EAD;"> char</span><span>[</span><span style="color: #D08770;">2048</span><span>];</span></span>
+<span class="giallo-l"><span>    std::ifstream</span><span style="color: #BF616A;"> file</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    size_t</span><span style="color: #BF616A;"> fileSize</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">    file</span><span>.</span><span style="color: #8FA1B3;">open</span><span>(</span><span style="color: #BF616A;">_name</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    if</span><span>(</span><span style="color: #BF616A;">file</span><span>.</span><span style="color: #8FA1B3;">is_open</span><span>()) {</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">        file</span><span>.</span><span style="color: #8FA1B3;">seekg</span><span>(</span><span style="color: #D08770;">0</span><span>, std::ios::</span><span style="color: #BF616A;">end</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">        fileSize</span><span> =</span><span style="color: #BF616A;"> file</span><span>.</span><span style="color: #8FA1B3;">tellg</span><span>();</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">        file</span><span>.</span><span style="color: #8FA1B3;">seekg</span><span>(</span><span style="color: #D08770;">0</span><span>, std::ios::</span><span style="color: #BF616A;">beg</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">        file</span><span>.</span><span style="color: #8FA1B3;">read</span><span>(</span><span style="color: #BF616A;">data</span><span>,</span><span style="color: #BF616A;"> fileSize</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">        file</span><span>.</span><span style="color: #8FA1B3;">close</span><span>();</span></span>
+<span class="giallo-l"><span>    }</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    const</span><span> bgfx::Memory</span><span style="color: #B48EAD;">*</span><span style="color: #BF616A;"> mem</span><span> = bgfx::</span><span style="color: #8FA1B3;">copy</span><span>(</span><span style="color: #BF616A;">data</span><span>,</span><span style="color: #BF616A;">fileSize</span><span>+</span><span style="color: #D08770;">1</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">    mem</span><span>-&gt;</span><span style="color: #BF616A;">data</span><span>[</span><span style="color: #BF616A;">mem</span><span>-&gt;</span><span style="color: #BF616A;">size</span><span>-</span><span style="color: #D08770;">1</span><span>] = &#39;</span><span style="color: #96B5B4;">\0</span><span>&#39;;</span></span>
+<span class="giallo-l"><span>    bgfx::ShaderHandle</span><span style="color: #BF616A;"> handle</span><span> = bgfx::</span><span style="color: #8FA1B3;">createShader</span><span>(</span><span style="color: #BF616A;">mem</span><span>);</span></span>
+<span class="giallo-l"><span>    bgfx::</span><span style="color: #8FA1B3;">setName</span><span>(</span><span style="color: #BF616A;">handle</span><span>,</span><span style="color: #BF616A;"> _name</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    return</span><span style="color: #BF616A;"> handle</span><span>;</span></span>
+<span class="giallo-l"><span>}</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #BF616A;">VertexBufferHandle m_vbh</span><span>;</span></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #BF616A;">IndexBufferHandle m_ibh</span><span>;</span></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #BF616A;">ProgramHandle m_program</span><span>;</span><span style="color: #65737E;"> // we create a program handle</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>...</span></span>
+<span class="giallo-l"><span style="color: #65737E;">    // after creating the vertex and index buffers</span></span>
+<span class="giallo-l"><span style="color: #65737E;">    // we initialize our programhandle</span></span>
+<span class="giallo-l"><span>    bgfx::</span><span style="color: #BF616A;">ShaderHandle vsh</span><span> =</span><span style="color: #8FA1B3;"> loadShader</span><span>(&quot;</span><span style="color: #A3BE8C;">v_simple.bin</span><span>&quot;);</span></span>
+<span class="giallo-l"><span>    bgfx::</span><span style="color: #BF616A;">ShaderHandle fsh</span><span> =</span><span style="color: #8FA1B3;"> loadShader</span><span>(&quot;</span><span style="color: #A3BE8C;">f_simple.bin</span><span>&quot;);</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">    m_program</span><span> = bgfx::</span><span style="color: #8FA1B3;">createProgram</span><span>(</span><span style="color: #BF616A;">vsh</span><span>,</span><span style="color: #BF616A;">fsh</span><span>,</span><span style="color: #D08770;">  true</span><span>);</span></span>
+<span class="giallo-l"><span>...</span></span>
+<span class="giallo-l"></span></code></pre>
+<p>We're so close. We have everything we need to start rendering a square on the screen. We need to define where the camera is and where it is looking at.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="cpp"><span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">bx/math.h</span><span>&gt;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">// inside the while loop</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">const</span><span> bx::</span><span style="color: #BF616A;">Vec3 at</span><span>  = {</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;">   0.0f</span><span> };</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">const</span><span> bx::</span><span style="color: #BF616A;">Vec3 eye</span><span> = {</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;"> 10.0f</span><span> };</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">// Set view and projection matrix for view 0.</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">float</span><span style="color: #BF616A;"> view</span><span>[</span><span style="color: #D08770;">16</span><span>];</span></span>
+<span class="giallo-l"><span>bx::</span><span style="color: #8FA1B3;">mtxLookAt</span><span>(</span><span style="color: #BF616A;">view</span><span>,</span><span style="color: #BF616A;"> eye</span><span>,</span><span style="color: #BF616A;"> at</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">float</span><span style="color: #BF616A;"> proj</span><span>[</span><span style="color: #D08770;">16</span><span>];</span></span>
+<span class="giallo-l"><span>bx::</span><span style="color: #8FA1B3;">mtxProj</span><span>(</span><span style="color: #BF616A;">proj</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #D08770;">            60.0f</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">            float</span><span>(</span><span style="color: #BF616A;">WIDTH</span><span>)/</span><span style="color: #B48EAD;">float</span><span>(</span><span style="color: #BF616A;">HEIGHT</span><span>),</span></span>
+<span class="giallo-l"><span style="color: #D08770;">            0.1f</span><span>,</span><span style="color: #D08770;"> 100.0f</span><span>,</span></span>
+<span class="giallo-l"><span>            bgfx::</span><span style="color: #8FA1B3;">getCaps</span><span>()-&gt;</span><span style="color: #BF616A;">homogeneousDepth</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #8FA1B3;">setViewTransform</span><span>(</span><span style="color: #D08770;">0</span><span>,</span><span style="color: #BF616A;"> view</span><span>,</span><span style="color: #BF616A;"> proj</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">// Set view 0 default viewport.</span></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #8FA1B3;">setViewRect</span><span>(</span><span style="color: #D08770;">0</span><span>,</span><span style="color: #D08770;"> 0</span><span>,</span><span style="color: #D08770;"> 0</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">                  WIDTH</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">                  HEIGHT</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #8FA1B3;">touch</span><span>(</span><span style="color: #D08770;">0</span><span>);</span></span>
+<span class="giallo-l"></span></code></pre>
+<p>Next we define a 4x4 matrix that defines where our square is going to be and what orientation it is at. We also set the index and vertex buffer handles and then submit the drawing with the program.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="cpp"><span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">float</span><span style="color: #BF616A;"> mtx</span><span>[</span><span style="color: #D08770;">16</span><span>];</span></span>
+<span class="giallo-l"><span>bx::</span><span style="color: #8FA1B3;">mtxRotateY</span><span>(</span><span style="color: #BF616A;">mtx</span><span>,</span><span style="color: #D08770;"> 0.0f</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">// position x,y,z</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">mtx</span><span>[</span><span style="color: #D08770;">12</span><span>] =</span><span style="color: #D08770;"> 0.0f</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">mtx</span><span>[</span><span style="color: #D08770;">13</span><span>] =</span><span style="color: #D08770;"> 0.0f</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">mtx</span><span>[</span><span style="color: #D08770;">14</span><span>] =</span><span style="color: #D08770;"> 0.0f</span><span>;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">// Set model matrix for rendering.</span></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #8FA1B3;">setTransform</span><span>(</span><span style="color: #BF616A;">mtx</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">// Set vertex and index buffer.</span></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #8FA1B3;">setVertexBuffer</span><span>(</span><span style="color: #D08770;">0</span><span>,</span><span style="color: #BF616A;"> m_vbh</span><span>);</span></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #8FA1B3;">setIndexBuffer</span><span>(</span><span style="color: #BF616A;">m_ibh</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">// Set render states.</span></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #8FA1B3;">setState</span><span>(</span><span style="color: #BF616A;">BGFX_STATE_DEFAULT</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">// Submit primitive for rendering to view 0.</span></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #8FA1B3;">submit</span><span>(</span><span style="color: #D08770;">0</span><span>,</span><span style="color: #BF616A;"> m_program</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #8FA1B3;">frame</span><span>();</span></span>
+<span class="giallo-l"></span></code></pre>
+<p>And thats it! Make and run and you would see a square with a horizontal gradient of red to green.</p>
+<p><img src="/images/bgfx_tutorial3.png" alt="A Square" /></p>
+<p>This is the whole <code>main.cpp</code> program.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="cpp"><span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">stdio.h</span><span>&gt;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">SDL2/SDL.h</span><span>&gt;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">bgfx/bgfx.h</span><span>&gt;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">bgfx/platform.h</span><span>&gt;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">SDL2/SDL_syswm.h</span><span>&gt;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">fstream</span><span>&gt;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">#include</span><span> &lt;</span><span style="color: #A3BE8C;">bx/math.h</span><span>&gt;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #BF616A;">SDL_Window</span><span>*</span><span style="color: #BF616A;"> window</span><span> =</span><span style="color: #D08770;"> NULL</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">const int</span><span style="color: #BF616A;"> WIDTH</span><span> =</span><span style="color: #D08770;"> 640</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">const int</span><span style="color: #BF616A;"> HEIGHT</span><span> =</span><span style="color: #D08770;"> 480</span><span>;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>bgfx::ShaderHandle</span><span style="color: #8FA1B3;"> loadShader</span><span>(</span><span style="color: #B48EAD;">const char*</span><span style="color: #BF616A;"> _name</span><span>) {</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    char*</span><span style="color: #BF616A;"> data</span><span> = new</span><span style="color: #B48EAD;"> char</span><span>[</span><span style="color: #D08770;">2048</span><span>];</span></span>
+<span class="giallo-l"><span>    std::ifstream</span><span style="color: #BF616A;"> file</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    size_t</span><span style="color: #BF616A;"> fileSize</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">    file</span><span>.</span><span style="color: #8FA1B3;">open</span><span>(</span><span style="color: #BF616A;">_name</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    if</span><span>(</span><span style="color: #BF616A;">file</span><span>.</span><span style="color: #8FA1B3;">is_open</span><span>()) {</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">        file</span><span>.</span><span style="color: #8FA1B3;">seekg</span><span>(</span><span style="color: #D08770;">0</span><span>, std::ios::</span><span style="color: #BF616A;">end</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">        fileSize</span><span> =</span><span style="color: #BF616A;"> file</span><span>.</span><span style="color: #8FA1B3;">tellg</span><span>();</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">        file</span><span>.</span><span style="color: #8FA1B3;">seekg</span><span>(</span><span style="color: #D08770;">0</span><span>, std::ios::</span><span style="color: #BF616A;">beg</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">        file</span><span>.</span><span style="color: #8FA1B3;">read</span><span>(</span><span style="color: #BF616A;">data</span><span>,</span><span style="color: #BF616A;"> fileSize</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">        file</span><span>.</span><span style="color: #8FA1B3;">close</span><span>();</span></span>
+<span class="giallo-l"><span>    }</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    const</span><span> bgfx::Memory</span><span style="color: #B48EAD;">*</span><span style="color: #BF616A;"> mem</span><span> = bgfx::</span><span style="color: #8FA1B3;">copy</span><span>(</span><span style="color: #BF616A;">data</span><span>,</span><span style="color: #BF616A;">fileSize</span><span>+</span><span style="color: #D08770;">1</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">    mem</span><span>-&gt;</span><span style="color: #BF616A;">data</span><span>[</span><span style="color: #BF616A;">mem</span><span>-&gt;</span><span style="color: #BF616A;">size</span><span>-</span><span style="color: #D08770;">1</span><span>] = &#39;</span><span style="color: #96B5B4;">\0</span><span>&#39;;</span></span>
+<span class="giallo-l"><span>    bgfx::ShaderHandle</span><span style="color: #BF616A;"> handle</span><span> = bgfx::</span><span style="color: #8FA1B3;">createShader</span><span>(</span><span style="color: #BF616A;">mem</span><span>);</span></span>
+<span class="giallo-l"><span>    bgfx::</span><span style="color: #8FA1B3;">setName</span><span>(</span><span style="color: #BF616A;">handle</span><span>,</span><span style="color: #BF616A;"> _name</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    return</span><span style="color: #BF616A;"> handle</span><span>;</span></span>
+<span class="giallo-l"><span>}</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">struct</span><span> PosColorVertex {</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  float</span><span style="color: #BF616A;"> m_x</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  float</span><span style="color: #BF616A;"> m_y</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  float</span><span style="color: #BF616A;"> m_z</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  uint32_t</span><span style="color: #BF616A;"> m_abgr</span><span>;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  static void</span><span style="color: #8FA1B3;"> init</span><span>() {</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">    ms_decl</span></span>
+<span class="giallo-l"><span>      .</span><span style="color: #8FA1B3;">begin</span><span>()</span></span>
+<span class="giallo-l"><span>      .</span><span style="color: #8FA1B3;">add</span><span>(bgfx::Attrib::</span><span style="color: #BF616A;">Position</span><span>,</span><span style="color: #D08770;"> 3</span><span>, bgfx::AttribType::</span><span style="color: #BF616A;">Float</span><span>)</span></span>
+<span class="giallo-l"><span>      .</span><span style="color: #8FA1B3;">add</span><span>(bgfx::Attrib::</span><span style="color: #BF616A;">Color0</span><span>,</span><span style="color: #D08770;">   4</span><span>, bgfx::AttribType::</span><span style="color: #BF616A;">Uint8</span><span>,</span><span style="color: #D08770;"> true</span><span>)</span></span>
+<span class="giallo-l"><span>      .</span><span style="color: #8FA1B3;">end</span><span>();</span></span>
+<span class="giallo-l"><span>  };</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  static</span><span> bgfx::VertexDecl</span><span style="color: #BF616A;"> ms_decl</span><span>;</span></span>
+<span class="giallo-l"><span>};</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #BF616A;">VertexDecl</span><span> PosColorVertex::</span><span style="color: #BF616A;">ms_decl</span><span>;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">static</span><span> PosColorVertex</span><span style="color: #BF616A;"> s_cubeVertices</span><span>[] =</span></span>
+<span class="giallo-l"><span>  {</span></span>
+<span class="giallo-l"><span>   {</span><span style="color: #D08770;">  0.5f</span><span>,</span><span style="color: #D08770;">  0.5f</span><span>,</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;"> 0xff0000ff</span><span> },</span></span>
+<span class="giallo-l"><span>   {</span><span style="color: #D08770;">  0.5f</span><span>, -</span><span style="color: #D08770;">0.5f</span><span>,</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;"> 0xff0000ff</span><span> },</span></span>
+<span class="giallo-l"><span>   { -</span><span style="color: #D08770;">0.5f</span><span>, -</span><span style="color: #D08770;">0.5f</span><span>,</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;"> 0xff00ff00</span><span> },</span></span>
+<span class="giallo-l"><span>   { -</span><span style="color: #D08770;">0.5f</span><span>,</span><span style="color: #D08770;">  0.5f</span><span>,</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;"> 0xff00ff00</span><span> }</span></span>
+<span class="giallo-l"><span>  };</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">static const uint16_t</span><span style="color: #BF616A;"> s_cubeTriList</span><span>[] =</span></span>
+<span class="giallo-l"><span>  {</span></span>
+<span class="giallo-l"><span style="color: #D08770;">   0</span><span>,</span><span style="color: #D08770;">1</span><span>,</span><span style="color: #D08770;">3</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #D08770;">   1</span><span>,</span><span style="color: #D08770;">2</span><span>,</span><span style="color: #D08770;">3</span></span>
+<span class="giallo-l"><span>  };</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #BF616A;">VertexBufferHandle m_vbh</span><span>;</span></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #BF616A;">IndexBufferHandle m_ibh</span><span>;</span></span>
+<span class="giallo-l"><span>bgfx::</span><span style="color: #BF616A;">ProgramHandle m_program</span><span>;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">int</span><span style="color: #8FA1B3;"> main</span><span> (</span><span style="color: #B48EAD;">int</span><span style="color: #BF616A;"> argc</span><span>,</span><span style="color: #B48EAD;"> char*</span><span style="color: #BF616A;"> args</span><span>[]) {</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Initialize SDL systems</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  if</span><span>(</span><span style="color: #8FA1B3;">SDL_Init</span><span>(</span><span style="color: #BF616A;"> SDL_INIT_VIDEO</span><span> ) &lt;</span><span style="color: #D08770;"> 0</span><span>) {</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">    printf</span><span>(&quot;</span><span style="color: #A3BE8C;">SDL could not initialize! SDL_Error: </span><span style="color: #D08770;">%s</span><span style="color: #96B5B4;">\n</span><span>&quot;,</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">           SDL_GetError</span><span>());</span></span>
+<span class="giallo-l"><span>  }</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  else</span><span> {</span></span>
+<span class="giallo-l"><span style="color: #65737E;">    //Create a window</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">    window</span><span> =</span><span style="color: #8FA1B3;"> SDL_CreateWindow</span><span>(&quot;</span><span style="color: #A3BE8C;">BGFX Tutorial</span><span>&quot;,</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">                              SDL_WINDOWPOS_UNDEFINED</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">                              SDL_WINDOWPOS_UNDEFINED</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">                              WIDTH</span><span>,</span><span style="color: #BF616A;"> HEIGHT</span><span>,</span><span style="color: #BF616A;"> SDL_WINDOW_SHOWN</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    if</span><span>(</span><span style="color: #BF616A;"> window</span><span> ==</span><span style="color: #D08770;"> NULL</span><span> ) {</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">      printf</span><span>(&quot;</span><span style="color: #A3BE8C;">Window could not be created! SDL_Error: </span><span style="color: #D08770;">%s</span><span style="color: #96B5B4;">\n</span><span>&quot;,</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">             SDL_GetError</span><span>());</span></span>
+<span class="giallo-l"><span>    }</span></span>
+<span class="giallo-l"><span>  }</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>  SDL_SysWMinfo</span><span style="color: #BF616A;"> wmi</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">  SDL_VERSION</span><span>(&amp;</span><span style="color: #BF616A;">wmi</span><span>.</span><span style="color: #BF616A;">version</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  if</span><span> (!</span><span style="color: #8FA1B3;">SDL_GetWindowWMInfo</span><span>(</span><span style="color: #BF616A;">window</span><span>, &amp;</span><span style="color: #BF616A;">wmi</span><span>)) {</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    return</span><span style="color: #D08770;"> 1</span><span>;</span></span>
+<span class="giallo-l"><span>  }</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>  bgfx::PlatformData</span><span style="color: #BF616A;"> pd</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #65737E;">  // and give the pointer to the window to pd</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">  pd</span><span>.</span><span style="color: #BF616A;">ndt</span><span> =</span><span style="color: #BF616A;"> wmi</span><span>.</span><span style="color: #BF616A;">info</span><span>.</span><span style="color: #BF616A;">x11</span><span>.</span><span style="color: #BF616A;">display</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">  pd</span><span>.</span><span style="color: #BF616A;">nwh</span><span> = (</span><span style="color: #B48EAD;">void</span><span>*)(</span><span style="color: #B48EAD;">uintptr_t</span><span>)</span><span style="color: #BF616A;">wmi</span><span>.</span><span style="color: #BF616A;">info</span><span>.</span><span style="color: #BF616A;">x11</span><span>.</span><span style="color: #BF616A;">window</span><span>;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Tell bgfx about the platform and window</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">setPlatformData</span><span>(</span><span style="color: #BF616A;">pd</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Render an empty frame</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">renderFrame</span><span>();</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Initialize bgfx</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">init</span><span>();</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>  PosColorVertex::</span><span style="color: #8FA1B3;">init</span><span>();</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">  m_vbh</span><span> = bgfx::</span><span style="color: #8FA1B3;">createVertexBuffer</span><span>(</span></span>
+<span class="giallo-l"><span style="color: #65737E;">              // Static data can be passed with bgfx::makeRef</span></span>
+<span class="giallo-l"><span>              bgfx::</span><span style="color: #8FA1B3;">makeRef</span><span>(</span><span style="color: #BF616A;">s_cubeVertices</span><span>, sizeof(</span><span style="color: #BF616A;">s_cubeVertices</span><span>)),</span></span>
+<span class="giallo-l"><span>              PosColorVertex::</span><span style="color: #BF616A;">ms_decl</span></span>
+<span class="giallo-l"><span>          );</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #BF616A;">  m_ibh</span><span> = bgfx::</span><span style="color: #8FA1B3;">createIndexBuffer</span><span>(</span></span>
+<span class="giallo-l"><span style="color: #65737E;">              // Static data can be passed with bgfx::makeRef</span></span>
+<span class="giallo-l"><span>              bgfx::</span><span style="color: #8FA1B3;">makeRef</span><span>(</span><span style="color: #BF616A;">s_cubeTriList</span><span>, sizeof(</span><span style="color: #BF616A;">s_cubeTriList</span><span>))</span></span>
+<span class="giallo-l"><span>          );</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>  bgfx::ShaderHandle</span><span style="color: #BF616A;"> vsh</span><span> =</span><span style="color: #8FA1B3;"> loadShader</span><span>(&quot;</span><span style="color: #A3BE8C;">v_simple.bin</span><span>&quot;);</span></span>
+<span class="giallo-l"><span>  bgfx::ShaderHandle</span><span style="color: #BF616A;"> fsh</span><span> =</span><span style="color: #8FA1B3;"> loadShader</span><span>(&quot;</span><span style="color: #A3BE8C;">f_simple.bin</span><span>&quot;);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #BF616A;">  m_program</span><span> = bgfx::</span><span style="color: #8FA1B3;">createProgram</span><span>(</span><span style="color: #BF616A;">vsh</span><span>,</span><span style="color: #BF616A;">fsh</span><span>,</span><span style="color: #D08770;">  true</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Reset window</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">reset</span><span>(</span><span style="color: #BF616A;">WIDTH</span><span>,</span><span style="color: #BF616A;"> HEIGHT</span><span>,</span><span style="color: #BF616A;"> BGFX_RESET_VSYNC</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Enable debug text.</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">setDebug</span><span>(</span><span style="color: #BF616A;">BGFX_DEBUG_TEXT</span><span style="color: #65737E;"> /*| BGFX_DEBUG_STATS*/</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Set view rectangle for 0th view</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">setViewRect</span><span>(</span><span style="color: #D08770;">0</span><span>,</span><span style="color: #D08770;"> 0</span><span>,</span><span style="color: #D08770;"> 0</span><span>,</span><span style="color: #B48EAD;"> uint16_t</span><span>(</span><span style="color: #BF616A;">WIDTH</span><span>),</span><span style="color: #B48EAD;"> uint16_t</span><span>(</span><span style="color: #BF616A;">HEIGHT</span><span>));</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Clear the view rect</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">setViewClear</span><span>(</span><span style="color: #D08770;">0</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">                     BGFX_CLEAR_COLOR</span><span> |</span><span style="color: #BF616A;"> BGFX_CLEAR_DEPTH</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #D08770;">                     0x443355FF</span><span>,</span><span style="color: #D08770;"> 1.0f</span><span>,</span><span style="color: #D08770;"> 0</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Set empty primitive on screen</span></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">touch</span><span>(</span><span style="color: #D08770;">0</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Poll for events and wait till user closes window</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  bool</span><span style="color: #BF616A;"> quit</span><span> =</span><span style="color: #D08770;"> false</span><span>;</span></span>
+<span class="giallo-l"><span>  SDL_Event</span><span style="color: #BF616A;"> currentEvent</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  while</span><span>(!</span><span style="color: #BF616A;">quit</span><span>) {</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">    while</span><span>(</span><span style="color: #8FA1B3;">SDL_PollEvent</span><span>(&amp;</span><span style="color: #BF616A;">currentEvent</span><span>) !=</span><span style="color: #D08770;"> 0</span><span>) {</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">      if</span><span>(</span><span style="color: #BF616A;">currentEvent</span><span>.</span><span style="color: #BF616A;">type</span><span> ==</span><span style="color: #BF616A;"> SDL_QUIT</span><span>) {</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">        quit</span><span> =</span><span style="color: #D08770;"> true</span><span>;</span></span>
+<span class="giallo-l"><span>      }</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">      const</span><span> bx::Vec3</span><span style="color: #BF616A;"> at</span><span>  = {</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;">   0.0f</span><span> };</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">      const</span><span> bx::Vec3</span><span style="color: #BF616A;"> eye</span><span> = {</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;"> 0.0f</span><span>,</span><span style="color: #D08770;"> 10.0f</span><span> };</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">      // Set view and projection matrix for view 0.</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">      float</span><span style="color: #BF616A;"> view</span><span>[</span><span style="color: #D08770;">16</span><span>];</span></span>
+<span class="giallo-l"><span>      bx::</span><span style="color: #8FA1B3;">mtxLookAt</span><span>(</span><span style="color: #BF616A;">view</span><span>,</span><span style="color: #BF616A;"> eye</span><span>,</span><span style="color: #BF616A;"> at</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">      float</span><span style="color: #BF616A;"> proj</span><span>[</span><span style="color: #D08770;">16</span><span>];</span></span>
+<span class="giallo-l"><span>      bx::</span><span style="color: #8FA1B3;">mtxProj</span><span>(</span><span style="color: #BF616A;">proj</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #D08770;">                  60.0f</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #B48EAD;">                  float</span><span>(</span><span style="color: #BF616A;">WIDTH</span><span>)/</span><span style="color: #B48EAD;">float</span><span>(</span><span style="color: #BF616A;">HEIGHT</span><span>),</span></span>
+<span class="giallo-l"><span style="color: #D08770;">                  0.1f</span><span>,</span><span style="color: #D08770;"> 100.0f</span><span>,</span></span>
+<span class="giallo-l"><span>                  bgfx::</span><span style="color: #8FA1B3;">getCaps</span><span>()-&gt;</span><span style="color: #BF616A;">homogeneousDepth</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>      bgfx::</span><span style="color: #8FA1B3;">setViewTransform</span><span>(</span><span style="color: #D08770;">0</span><span>,</span><span style="color: #BF616A;"> view</span><span>,</span><span style="color: #BF616A;"> proj</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">      // Set view 0 default viewport.</span></span>
+<span class="giallo-l"><span>      bgfx::</span><span style="color: #8FA1B3;">setViewRect</span><span>(</span><span style="color: #D08770;">0</span><span>,</span><span style="color: #D08770;"> 0</span><span>,</span><span style="color: #D08770;"> 0</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">                        WIDTH</span><span>,</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">                        HEIGHT</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>      bgfx::</span><span style="color: #8FA1B3;">touch</span><span>(</span><span style="color: #D08770;">0</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">      float</span><span style="color: #BF616A;"> mtx</span><span>[</span><span style="color: #D08770;">16</span><span>];</span></span>
+<span class="giallo-l"><span>      bx::</span><span style="color: #8FA1B3;">mtxRotateY</span><span>(</span><span style="color: #BF616A;">mtx</span><span>,</span><span style="color: #D08770;"> 0.0f</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">      // position x,y,z</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">      mtx</span><span>[</span><span style="color: #D08770;">12</span><span>] =</span><span style="color: #D08770;"> 0.0f</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">      mtx</span><span>[</span><span style="color: #D08770;">13</span><span>] =</span><span style="color: #D08770;"> 0.0f</span><span>;</span></span>
+<span class="giallo-l"><span style="color: #BF616A;">      mtx</span><span>[</span><span style="color: #D08770;">14</span><span>] =</span><span style="color: #D08770;"> 0.0f</span><span>;</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">      // Set model matrix for rendering.</span></span>
+<span class="giallo-l"><span>      bgfx::</span><span style="color: #8FA1B3;">setTransform</span><span>(</span><span style="color: #BF616A;">mtx</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">      // Set vertex and index buffer.</span></span>
+<span class="giallo-l"><span>      bgfx::</span><span style="color: #8FA1B3;">setVertexBuffer</span><span>(</span><span style="color: #D08770;">0</span><span>,</span><span style="color: #BF616A;"> m_vbh</span><span>);</span></span>
+<span class="giallo-l"><span>      bgfx::</span><span style="color: #8FA1B3;">setIndexBuffer</span><span>(</span><span style="color: #BF616A;">m_ibh</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">      // Set render states.</span></span>
+<span class="giallo-l"><span>      bgfx::</span><span style="color: #8FA1B3;">setState</span><span>(</span><span style="color: #BF616A;">BGFX_STATE_DEFAULT</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #65737E;">      // Submit primitive for rendering to view 0.</span></span>
+<span class="giallo-l"><span>      bgfx::</span><span style="color: #8FA1B3;">submit</span><span>(</span><span style="color: #D08770;">0</span><span>,</span><span style="color: #BF616A;"> m_program</span><span>);</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>      bgfx::</span><span style="color: #8FA1B3;">frame</span><span>();</span></span>
+<span class="giallo-l"><span>    }</span></span>
+<span class="giallo-l"><span>  }</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>  bgfx::</span><span style="color: #8FA1B3;">shutdown</span><span>();</span></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Free up window</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">  SDL_DestroyWindow</span><span>(</span><span style="color: #BF616A;">window</span><span>);</span></span>
+<span class="giallo-l"><span style="color: #65737E;">  // Shutdown SDL</span></span>
+<span class="giallo-l"><span style="color: #8FA1B3;">  SDL_Quit</span><span>();</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span style="color: #B48EAD;">  return</span><span style="color: #D08770;"> 0</span><span>;</span></span>
+<span class="giallo-l"><span>}</span></span>
+<span class="giallo-l"></span></code></pre>
+<p>This program is a direct subversion of the cubes example from the <a href="https://bkaradzic.github.io/bgfx/examples.html">examples</a> list in the bgfx docs. I had to dig in to really make sense of how the shaders needed to be and how to set up the camera. I hope that integrating bgfx on Ubuntu would be an easier task for you now. Between the examples and the docs, it is fairly easy to figure out the corresponding steps for other platforms. You can find the full repository of this tutorial at <a href="https://github.com/gamedolphin/bgfx-sample">Github</a>.</p>
+<p>Happy Coding!</p>
+
+
+            </main>
+            <footer>
+                
+
+<p class="taxonomies">
+
+
+<a href="/tags/bgfx">#bgfx</a>
+
+<a href="/tags/c">#c++</a>
+
+<a href="/tags/3d">#3d</a>
+
+<a href="/tags/renderer">#renderer</a>
+
+<a href="/tags/opengl">#opengl</a>
+
+
+
+
+</p>
+
+  
+  <script src="https://giscus.app/client.js"
+        data-repo="gamedolphin/gamedolphin.github.com"
+        data-repo-id="R_kgDOMgpr2g"
+        data-category="Announcements"
+        data-category-id="DIC_kwDOMgpr2s4ChgX6"
+        data-mapping="pathname"
+        data-strict="0"
+        data-reactions-enabled="1"
+        data-emit-metadata="0"
+        data-input-position="top"
+        data-theme="noborder_gray"
+        data-lang="en"
+        data-loading="lazy"
+        crossorigin="anonymous"
+        async>
+  </script>
+  
+
+                
+                <nav>
+                    
+                    <a href="https://calculating-cat.pikapod.net/share/uOgHMhM18K3kAuga/www.sandeepnambiar.com">Analytics</a>
+                    
+                </nav>
+                
+            </footer>
+        </div>
+    </body>
+</html>
+        

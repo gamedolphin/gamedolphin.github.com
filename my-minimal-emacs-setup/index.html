@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta content="IE=edge" http-equiv="X-UA-Compatible"/>
+        <meta content="text/html; charset=UTF-8" http-equiv="content-type"/>
+        <meta content="width=device-width, initial-scale=1" name="viewport"/>
+
+        
+        
+        
+
+        
+
+        
+        
+        
+
+        
+
+        
+        
+        
+
+        <title>My Minimal Emacs Setup</title>
+        
+        <meta name="title" content="My Minimal Emacs Setup">
+        
+        <meta name="description" content="Sandeep Nambiar&#39;s personal website">
+        <meta name="generator" content="Zola v0.16.1">
+
+        <meta property="og:type" content="website">
+        <meta property="og:url" content="https://www.sandeepnambiar.com/my-minimal-emacs-setup/">
+        <meta property="og:site_name" content="Sandeep Nambiar">
+        <meta property="og:title" content="My Minimal Emacs Setup">
+        <meta property="og:description" content="Sandeep Nambiar&#39;s personal website">
+        
+
+        
+        
+        <meta property="twitter:card" content="summary_large_image">
+        <meta property="twitter:url" content="https://www.sandeepnambiar.com/my-minimal-emacs-setup/">
+        <meta property="twitter:title" content="My Minimal Emacs Setup">
+        <meta property="twitter:description" content="Sandeep Nambiar&#39;s personal website">
+        
+        
+        
+        <link rel="canonical" href="https://www.sandeepnambiar.com/my-minimal-emacs-setup/">
+        
+        <script type="application/ld+json">
+            {
+                "description":"Sandeep Nambiar's personal website",
+                "url":"https://www.sandeepnambiar.com/my-minimal-emacs-setup/",
+                "@type":"WebSite",
+                "headline":"My Minimal Emacs Setup",
+                "name":"My Minimal Emacs Setup",
+                
+                "@context":"https://schema.org"
+            }
+        </script>
+        
+        
+        
+
+        <link rel="stylesheet" href="https://www.sandeepnambiar.com/style.css"/>
+        
+<script defer src="https://calculating-cat.pikapod.net/script.js" data-website-id="e274bd34-543a-448b-aead-5e91046e37b0"></script>
+
+    </head>
+    <body theme="auto">
+        <div class="w">
+            <header>
+                
+                
+<p><a href="..">..</a>/my-minimal-emacs-setup</p>
+<p class="post-meta"><time datetime="2019-05-11">2019-05-11</time></p>
+<h1>My Minimal Emacs Setup</h1>
+
+            </header>
+            <main class="page-content" aria-label="Content">
+                
+
+
+
+<h2 id="basic-setup">Basic Setup</h2>
+<p>I begin by telling Emacs what my name and email address is. This is used by tools like git when creating commits.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(setq user-full-name &quot;Sandeep Nambiar&quot;</span></span>
+<span class="giallo-l"><span>      user-mail-address &quot;contact@sandeepnambiar.com&quot;)</span></span></code></pre>
+<p>Garbage collection in Emacs is quite simple. Every time memory crosses a certain threshold, it garbage collects. But the default value for this threshold is quite low by modern standards, just 800KB. Most extensions of Emacs use considerably more memory than that and this low threshold makes Emacs quite slow when using them. I set it something more reasonable like 50MB. Another low threshold is hit when opening files with sizes that are common nowadays and Emacs warns you about being wary of opening such a large file. I increase that limit too. I have RAM to spare.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(setq gc-cons-threshold 50000000)</span></span>
+<span class="giallo-l"><span>(setq large-file-warning-threshold 100000000)</span></span></code></pre>
+<p>Everything needs to be UTF-8. I have to be careful when opening files from sources other than my systems but in general, UTF-8 is preferred everywhere.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(prefer-coding-system &#39;utf-8)</span></span>
+<span class="giallo-l"><span>(set-default-coding-systems &#39;utf-8)</span></span>
+<span class="giallo-l"><span>(set-terminal-coding-system &#39;utf-8)</span></span>
+<span class="giallo-l"><span>(set-keyboard-coding-system &#39;utf-8)</span></span></code></pre>
+<blockquote>
+<p><a href="https://www.reddit.com/r/emacs/comments/bnwajk/my_minimal_emacs_config/enayfv7?utm_source=share&amp;utm_medium=web2x">eli-zaretskii</a> :  If your system's locale specifies UTF-8, these settings are redundant, as Emacs does that by default. And if your system's locale is not UTF-8, you will get yourself in trouble, e.g., by assuming that your keyboard talks UTF-8.</p>
+</blockquote>
+<h2 id="setup-package-manager-and-use-package">Setup package manager and use-package</h2>
+<p>Emacs becomes truly useful with its package manager and thousands of freely available packages from its wonderful community. Use-package is a utility library that lets us declaratively setup the packages we will be using.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(require &#39;package)</span></span>
+<span class="giallo-l"><span>(setq package-enable-at-startup nil)</span></span>
+<span class="giallo-l"><span>(add-to-list &#39;package-archives &#39;(&quot;melpa&quot; . &quot;http://melpa.org/packages/&quot;))</span></span>
+<span class="giallo-l"><span>(add-to-list &#39;package-archives &#39;(&quot;gnu&quot; . &quot;http://elpa.gnu.org/packages/&quot;))</span></span>
+<span class="giallo-l"><span>(package-initialize)</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>(unless (package-installed-p &#39;use-package)</span></span>
+<span class="giallo-l"><span>  (package-refresh-contents)</span></span>
+<span class="giallo-l"><span>  (package-install &#39;use-package))</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>(eval-when-compile</span></span>
+<span class="giallo-l"><span>  (require &#39;use-package))</span></span></code></pre><h2 id="visual-setup">Visual Setup</h2>
+<p>Visual defaults for Emacs have a menu bar, scroll bars on all buffers and a toolbar as well. But most functionality can and should be reached through just keyboard commands, which means most of this is just visual clutter. I like a clean Emacs look so I get rid of the menu bar, the tool bar, the blinking cursor and the scroll bar.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(menu-bar-mode -1)</span></span>
+<span class="giallo-l"><span>(toggle-scroll-bar -1)</span></span>
+<span class="giallo-l"><span>(tool-bar-mode -1)</span></span>
+<span class="giallo-l"><span>(blink-cursor-mode -1)</span></span></code></pre>
+<p>Next I enable a bunch of visual helpers like line numbers, current line highlighting, column number and file size in the mode line.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(global-hl-line-mode +1)</span></span>
+<span class="giallo-l"><span>(line-number-mode +1)</span></span>
+<span class="giallo-l"><span>(global-display-line-numbers-mode 1)</span></span>
+<span class="giallo-l"><span>(column-number-mode t)</span></span>
+<span class="giallo-l"><span>(size-indication-mode t)</span></span></code></pre>
+<p>I never use the startup Emacs screen anymore so I disable that as well. This leads Emacs to load up with the <em>scratch</em> buffer open.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(setq inhibit-startup-screen t)</span></span></code></pre>
+<p>The model-line has the current file's name but the path to the current file is still a few keystrokes away. The title bar can be used to show the full path of the current file, so lets set that up.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(setq frame-title-format</span></span>
+<span class="giallo-l"><span>      &#39;((:eval (if (buffer-file-name)</span></span>
+<span class="giallo-l"><span>       (abbreviate-file-name (buffer-file-name))</span></span>
+<span class="giallo-l"><span>       &quot;%b&quot;))))</span></span></code></pre>
+<p>Default scrolling has some wierd quirks in Emacs, so I set margins that trigger scroll to zero and preserve screen position when jumping around.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(setq scroll-margin 0</span></span>
+<span class="giallo-l"><span>      scroll-conservatively 100000</span></span>
+<span class="giallo-l"><span>      scroll-preserve-screen-position 1)</span></span></code></pre>
+<p>I use the font "Hack" which you can find at this <a href="https://sourcefoundry.org/hack/">link</a> and set that to be the frame font. I am still trying to figure out a way to setup font size that works on different screen resolutions but for now it is set to 12.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(set-frame-font &quot;Hack 12&quot; nil t)</span></span></code></pre>
+<p>One of the things I liked about Visual Studio Code editor was the default theme. Fortunately there's an Emacs package for it. Doom-one is my go to modern minimal theme. We also disable the default warning audio bell and replace it with a visual "bell" where only the mode-line flashes to warn you about something.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(use-package doom-themes</span></span>
+<span class="giallo-l"><span>  :ensure t</span></span>
+<span class="giallo-l"><span>  :config</span></span>
+<span class="giallo-l"><span>  (load-theme &#39;doom-one t)</span></span>
+<span class="giallo-l"><span>  (doom-themes-visual-bell-config))</span></span></code></pre>
+<p>Smart mode line is a sexy mode line for Emacs. I also like the powerline theme for the mode line. The other option is Spaceline, the mode line from spacemacs, but I think it is more work to set that up.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(use-package smart-mode-line-powerline-theme</span></span>
+<span class="giallo-l"><span>  :ensure t)</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>(use-package smart-mode-line</span></span>
+<span class="giallo-l"><span>  :ensure t</span></span>
+<span class="giallo-l"><span>  :config</span></span>
+<span class="giallo-l"><span>  (setq sml/theme &#39;powerline)</span></span>
+<span class="giallo-l"><span>  (add-hook &#39;after-init-hook &#39;sml/setup))</span></span></code></pre><h2 id="backups">Backups</h2>
+<p>Emacs likes to strew its backup and temporary files everywhere. Lets give them a home in the temporary file directory.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(setq backup-directory-alist</span></span>
+<span class="giallo-l"><span>      `((&quot;.*&quot; . ,temporary-file-directory)))</span></span>
+<span class="giallo-l"><span>(setq auto-save-file-name-transforms</span></span>
+<span class="giallo-l"><span>      `((&quot;.*&quot; ,temporary-file-directory t)))</span></span></code></pre><h2 id="ease-of-life">Ease of life</h2>
+<p>You can get fairly tired by typing a full "yes" or "no" to Emacs' questions. So I replaced that with a simple "y" or "n"</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(fset &#39;yes-or-no-p &#39;y-or-n-p)</span></span></code></pre>
+<p>If I edit a file outside of Emacs, the default setting is for Emacs to ask you to reload the file manually. I task Emacs to reload the file automatically.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(global-auto-revert-mode t)</span></span></code></pre>
+<p>Tabs are 4 spaces.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(setq-default tab-width 4</span></span>
+<span class="giallo-l"><span>              indent-tabs-mode nil)</span></span></code></pre>
+<p>When I say kill a buffer (close a file), Emacs asks which one. I'd rather it kill the current buffer I am in.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(global-set-key (kbd &quot;C-x k&quot;) &#39;kill-this-buffer)</span></span></code></pre>
+<p>Accidental whitespaces are annoying. And I let Emacs know it. So it cleans up behind me when I save a file.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(add-hook &#39;before-save-hook &#39;whitespace-cleanup)</span></span></code></pre>
+<p>Diminish lets you hide minor modes from showing in the mode line, keeping it minimal.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(use-package diminish</span></span>
+<span class="giallo-l"><span>  :ensure t)</span></span></code></pre>
+<p>Smartparens is a minor-mode for dealing with paren pairs in Emacs. It inserts them in pairs, deletes them in pairs, highlights them and generally makes life easier when dealing with braces, quotes and the like.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(use-package smartparens</span></span>
+<span class="giallo-l"><span>  :ensure t</span></span>
+<span class="giallo-l"><span>  :diminish smartparens-mode</span></span>
+<span class="giallo-l"><span>  :config</span></span>
+<span class="giallo-l"><span>  (progn</span></span>
+<span class="giallo-l"><span>    (require &#39;smartparens-config)</span></span>
+<span class="giallo-l"><span>    (smartparens-global-mode 1)</span></span>
+<span class="giallo-l"><span>    (show-paren-mode t)))</span></span></code></pre>
+<p>Selecting a region becomes smarter with expand region which keeps selecting an increasing region based on dwim syntax.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(use-package expand-region</span></span>
+<span class="giallo-l"><span>  :ensure t</span></span>
+<span class="giallo-l"><span>  :bind (&quot;M-m&quot; . er/expand-region))</span></span></code></pre>
+<p>Some useful defaults are provided by the crux package of <a href="https://github.com/bbatsov/prelude">Prelude</a> fame. "C-k" now kills a line if nothing is selected. "C-a" now toggles between first letter on the line, or beginning of the line.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(use-package crux</span></span>
+<span class="giallo-l"><span>  :ensure t</span></span>
+<span class="giallo-l"><span>  :bind</span></span>
+<span class="giallo-l"><span>  (&quot;C-k&quot; . crux-smart-kill-line)</span></span>
+<span class="giallo-l"><span>  (&quot;C-c n&quot; . crux-cleanup-buffer-or-region)</span></span>
+<span class="giallo-l"><span>  (&quot;C-c f&quot; . crux-recentf-find-file)</span></span>
+<span class="giallo-l"><span>  (&quot;C-a&quot; . crux-move-beginning-of-line))</span></span></code></pre>
+<p>Given the thousands of commands at your disposal, its only reasonable to have a package help you figure out the next keystroke. which-key package opens a small buffer at the bottom with suggestions for next keystroke and possible commands that are available.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(use-package which-key</span></span>
+<span class="giallo-l"><span>  :ensure t</span></span>
+<span class="giallo-l"><span>  :diminish which-key-mode</span></span>
+<span class="giallo-l"><span>  :config</span></span>
+<span class="giallo-l"><span>  (which-key-mode +1))</span></span></code></pre>
+<p>I can jump around in the current visual field using avy's go to char.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(use-package avy</span></span>
+<span class="giallo-l"><span>  :ensure t</span></span>
+<span class="giallo-l"><span>  :bind</span></span>
+<span class="giallo-l"><span>  (&quot;C-=&quot; . avy-goto-char)</span></span>
+<span class="giallo-l"><span>  :config</span></span>
+<span class="giallo-l"><span>  (setq avy-background t))</span></span></code></pre><h2 id="autocomplete-and-syntax-checking">Autocomplete and syntax checking</h2>
+<p>I use company mode to provide completion and flycheck to do syntax checking and enable them globally.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(use-package company</span></span>
+<span class="giallo-l"><span>  :ensure t</span></span>
+<span class="giallo-l"><span>  :diminish company-mode</span></span>
+<span class="giallo-l"><span>  :config</span></span>
+<span class="giallo-l"><span>  (add-hook &#39;after-init-hook #&#39;global-company-mode))</span></span>
+<span class="giallo-l"></span>
+<span class="giallo-l"><span>(use-package flycheck</span></span>
+<span class="giallo-l"><span>  :ensure t</span></span>
+<span class="giallo-l"><span>  :diminish flycheck-mode</span></span>
+<span class="giallo-l"><span>  :config</span></span>
+<span class="giallo-l"><span>  (add-hook &#39;after-init-hook #&#39;global-flycheck-mode))</span></span></code></pre><h2 id="project-setup">Project setup</h2>
+<p>No project is begun without git and Emacs community's integration with git through magit is unparalleled in its expanse and ease of use. Setting that up is just as easy. "C-M-g" now triggers a git status buffer for the current file's repository.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(use-package magit</span></span>
+<span class="giallo-l"><span>  :bind ((&quot;C-M-g&quot; . magit-status)))</span></span></code></pre>
+<p>Projectile is a project manager that lets you easily switch between files in a project and seamlessly between projects as well. I use it with helm which I set up below.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(use-package projectile</span></span>
+<span class="giallo-l"><span>  :ensure t</span></span>
+<span class="giallo-l"><span>  :diminish projectile-mode</span></span>
+<span class="giallo-l"><span>  :bind</span></span>
+<span class="giallo-l"><span>  ((&quot;C-c p f&quot; . helm-projectile-find-file)</span></span>
+<span class="giallo-l"><span>   (&quot;C-c p p&quot; . helm-projectile-switch-project)</span></span>
+<span class="giallo-l"><span>   (&quot;C-c p s&quot; . projectile-save-project-buffers))</span></span>
+<span class="giallo-l"><span>  :config</span></span>
+<span class="giallo-l"><span>  (projectile-mode +1)</span></span>
+<span class="giallo-l"><span>)</span></span></code></pre><h2 id="helm">Helm</h2>
+<p>Helm requires its own heading. It is a dwim fuzzy completion framework for Emacs and makes navigating Emacs a much nicer experience overall. I like to setup Helm to be a comfortable 20 pts in height and bind the most frequent Emacs commands like "M-x" with the helm equivalents.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(use-package helm</span></span>
+<span class="giallo-l"><span>  :ensure t</span></span>
+<span class="giallo-l"><span>  :defer 2</span></span>
+<span class="giallo-l"><span>  :bind</span></span>
+<span class="giallo-l"><span>  (&quot;M-x&quot; . helm-M-x)</span></span>
+<span class="giallo-l"><span>  (&quot;C-x C-f&quot; . helm-find-files)</span></span>
+<span class="giallo-l"><span>  (&quot;M-y&quot; . helm-show-kill-ring)</span></span>
+<span class="giallo-l"><span>  (&quot;C-x b&quot; . helm-mini)</span></span>
+<span class="giallo-l"><span>  :config</span></span>
+<span class="giallo-l"><span>  (require &#39;helm-config)</span></span>
+<span class="giallo-l"><span>  (helm-mode 1)</span></span>
+<span class="giallo-l"><span>  (setq helm-split-window-inside-p t</span></span>
+<span class="giallo-l"><span>    helm-move-to-line-cycle-in-source t)</span></span>
+<span class="giallo-l"><span>  (setq helm-autoresize-max-height 0)</span></span>
+<span class="giallo-l"><span>  (setq helm-autoresize-min-height 20)</span></span>
+<span class="giallo-l"><span>  (helm-autoresize-mode 1)</span></span>
+<span class="giallo-l"><span>  (define-key helm-map (kbd &quot;&lt;tab&gt;&quot;) &#39;helm-execute-persistent-action) ; rebind tab to run persistent action</span></span>
+<span class="giallo-l"><span>  (define-key helm-map (kbd &quot;C-i&quot;) &#39;helm-execute-persistent-action) ; make TAB work in terminal</span></span>
+<span class="giallo-l"><span>  (define-key helm-map (kbd &quot;C-z&quot;)  &#39;helm-select-action) ; list actions using C-z</span></span>
+<span class="giallo-l"><span>  )</span></span></code></pre>
+<p>I combine it with projectile to show project files through a helm fuzzy find interface.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(use-package helm-projectile</span></span>
+<span class="giallo-l"><span>  :ensure t</span></span>
+<span class="giallo-l"><span>  :config</span></span>
+<span class="giallo-l"><span>  (helm-projectile-on))</span></span></code></pre><h2 id="daemon-mode">Daemon Mode</h2>
+<p>At the end I start the Emacs server so that any new frames that I open don't have to load the configuration from scratch.</p>
+<pre class="giallo" style="color: #C0C5CE; background-color: #2B303B;" ><code data-lang="plain"><span class="giallo-l"><span>(require &#39;server)</span></span>
+<span class="giallo-l"><span>(if (not (server-running-p)) (server-start))</span></span></code></pre>
+<p>You can find my full Emacs configuration at my <a href="https://github.com/gamedolphin/.emacs.d">github</a> repository.</p>
+
+
+            </main>
+            <footer>
+                
+
+<p class="taxonomies">
+
+
+<a href="/tags/emacs">#emacs</a>
+
+
+
+
+</p>
+
+  
+  <script src="https://giscus.app/client.js"
+        data-repo="gamedolphin/gamedolphin.github.com"
+        data-repo-id="R_kgDOMgpr2g"
+        data-category="Announcements"
+        data-category-id="DIC_kwDOMgpr2s4ChgX6"
+        data-mapping="pathname"
+        data-strict="0"
+        data-reactions-enabled="1"
+        data-emit-metadata="0"
+        data-input-position="top"
+        data-theme="noborder_gray"
+        data-lang="en"
+        data-loading="lazy"
+        crossorigin="anonymous"
+        async>
+  </script>
+  
+
+                
+                <nav>
+                    
+                    <a href="https://calculating-cat.pikapod.net/share/uOgHMhM18K3kAuga/www.sandeepnambiar.com">Analytics</a>
+                    
+                </nav>
+                
+            </footer>
+        </div>
+    </body>
+</html>
+        
