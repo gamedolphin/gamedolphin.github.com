@@ -17,9 +17,14 @@ taxonomies = [
 ]
 
 [markdown]
-# Whether to do syntax highlighting
-# Theme can be customised by setting the `highlight_theme` variable to a theme supported by Zola
-highlight_code = true
+# Zola 0.23 adds rel="external" to external links by default, earlier versions did not
+external_links_external = false
+
+[markdown.highlighting]
+# Syntax highlighting with Giallo. base16-ocean-dark was the default theme before Zola 0.22,
+# it is not built into Giallo so it is loaded from a converted copy
+theme = "base16-ocean-dark"
+extra_themes = ["highlighting/base16-ocean-dark.json"]
 
 [extra]
 footer_nav = [

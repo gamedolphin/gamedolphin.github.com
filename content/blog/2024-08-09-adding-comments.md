@@ -33,6 +33,7 @@ After you run through the configuration wizard on the home page and added the gi
 
 ## Adding to zola
 
+{% raw %}
 To add this script to all "pages" (not a page index like the [blog](/blog)), I can extend the theme's `page.html` template by creating a new `templates/page.html`. Zola uses the [tera](https://keats.github.io/tera/docs/) templating system and to add a comments section to the footer of a page, I can extend the `{{footer}}` block.
 
 ```handlebars
@@ -45,6 +46,7 @@ To add this script to all "pages" (not a page index like the [blog](/blog)), I c
   {% endif %}
 {% endblock footer %}
 ```
+{% endraw %}
 
 Now if I want to add comments to a post, I can add the following meta data to a page, and have a github discussions powered comments section just below it. 
 
